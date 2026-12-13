@@ -1,0 +1,66 @@
+name: Bug report
+description: Something in Kamandar doesn't work the way the docs say it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this.
+        **Never paste your `GITHUB_TOKEN`, SMTP password or any other secret** into this form.
+        Security issues go to the private address in SECURITY.md, not here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command you ran
+      description: The exact command and flags (e.g. `kamandar --serve --scope org:acme`).
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface
+      options:
+        - Terminal (default)
+        - Dashboard (--dashboard)
+        - Browser page (--browser)
+        - Live web app (--serve)
+        - Menu bar (--menubar)
+        - Email digest (--email)
+        - Init wizard (--init)
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - global
+        - org
+        - repo
+        - project
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant non-secret config
+      description: e.g. `STALE_DAYS`, `DAY_MODE`, `*_STATUSES`. Leave out tokens and passwords.
+      render: shell
+  - type: input
+    id: ruby
+    attributes:
+      label: Ruby version
+      description: Output of `ruby -v`.
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      placeholder: macOS 15, Ubuntu 24.04, Docker…

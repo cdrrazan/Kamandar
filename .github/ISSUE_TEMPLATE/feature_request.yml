@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an idea or improvement for Kamandar.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Kamandar stays stdlib-only and serverless on purpose. Ideas that need a gem,
+        a database or a hosted backend are unlikely to land, so say how yours fits.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: The situation in your GitHub workflow that Kamandar doesn't cover today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+      description: A new bucket, flag, surface or config key? Describe the behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you've considered

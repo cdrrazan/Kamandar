@@ -1,0 +1,48 @@
+# CI: lint + the acceptance suite on every supported Ruby.
+# Stdlib-only project: no Gemfile, no bundler. The suite runs with zero network.
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint (standardrb)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      # standard is a dev tool, not a project dependency, so install it directly.
+      - name: Install standard
+        run: gem install standard --no-document
+      - name: Run standardrb
+        run: standardrb lib test
+
+  test:
+    name: Test (Ruby ${{ matrix.ruby }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["3.2", "3.3", "3.4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+      - name: Syntax check
+        run: ruby -wc lib/kamandar.rb test/test_kamandar.rb
+      - name: Acceptance suite
+        run: ruby test/test_kamandar.rb

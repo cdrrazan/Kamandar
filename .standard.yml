@@ -1,0 +1,4 @@
+# Standard Ruby — https://github.com/standardrb/standard
+# Kamandar is stdlib-only, so standard is a dev tool you install globally
+# (`gem install standard`), not a project dependency. There is no Gemfile.
+ruby_version: 3.2

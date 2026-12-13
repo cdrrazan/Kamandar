@@ -1,0 +1,12 @@
+# Kamandar has no Gemfile or package.json (stdlib-only), so the only ecosystem
+# to keep current is the GitHub Actions used by CI.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
