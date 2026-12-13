@@ -2,6 +2,12 @@
 
 # Local secrets — token + login for the persistent --serve daemon. Never commit.
 .env
+# Any other local env variants; the documented template stays tracked.
+.env.*
+!.env.example
+
+# Personal, uncommitted Claude Code overrides.
+CLAUDE.local.md
 
 # Heavy image sources kept local — runtime uses the inlined logo (data URI in
 # lib/kamandar.rb) plus the small derived assets below. Regenerate logo-web.png
