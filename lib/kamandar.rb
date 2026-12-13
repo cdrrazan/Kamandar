@@ -169,6 +169,8 @@ require "socket" # stdlib: TCPServer for the local web UI (--serve)
 require "cgi"    # stdlib: query-string parsing + HTML escaping for the server
 require "net/smtp" # stdlib: SMTP delivery for the --email daily summary
 
+# Root namespace. Everything Kamandar does lives in this one file, layered
+# Engine -> buckets -> Surface (see the header above and CLAUDE.md).
 module Kamandar
   VERSION = "1.0.0"
   GRAPHQL_ENDPOINT = "https://api.github.com/graphql"
@@ -264,6 +266,11 @@ module Kamandar
       times.max
     end
 
+    # Has anyone ever been asked to review, or acted on, this PR? Counts open
+    # review requests, past request events and submitted reviews, so a PR whose
+    # reviewer already answered still reads as "has a reviewer".
+    # @param pr [Hash] raw GraphQL PullRequest node (string keys)
+    # @return [Boolean]
     def has_reviewer?(pr)
       (pr.dig("reviewRequests", "totalCount").to_i > 0) ||
         !last_review_requested_at(pr).nil? ||
@@ -278,12 +285,22 @@ module Kamandar
       action.nil? || handoff_at(pr) > action
     end
 
+    # Bucket #7 predicate: a ready PR where the ball is on the reviewer and the
+    # wait since the last handoff has reached the threshold.
+    # @param pr [Hash] raw GraphQL PullRequest node
+    # @param stale_days [Integer] age gate; 0 flags every gone-quiet PR
+    # @param mode [String] "business" or "calendar" day counting
+    # @param today [Time, Date] injected "now" (keeps the engine pure)
+    # @return [Boolean]
     def stale?(pr, stale_days:, mode:, today:)
       return false if pr["isDraft"]
       return false unless ball_on_reviewer?(pr)
       days_since(handoff_at(pr), mode: mode, today: today) >= stale_days
     end
 
+    # Bonus bucket predicate: a non-draft PR nobody has been asked to review.
+    # @param pr [Hash] raw GraphQL PullRequest node
+    # @return [Boolean]
     def forgot_reviewer?(pr)
       !pr["isDraft"] && !has_reviewer?(pr)
     end
@@ -423,6 +440,13 @@ module Kamandar
       !!(s.to_s.strip =~ %r{\A[^/[:space:]]+/[^/[:space:]]+\z})
     end
 
+    # Parse a SCOPE / --scope value into a scope hash. Unknown or empty input
+    # falls back to global, so a typo never crashes a run.
+    # @param raw [String, nil] "global", "org[:NAME]", "repo:owner/name" or "project"
+    # @param project_org [String, nil] org parsed from PROJECT_URL; used by a bare "org"
+    # @return [Hash] e.g. {mode: "repo", repo: "owner/name"}
+    # @example
+    #   parse_scope("repo:cdrrazan/Kamandar") #=> {mode: "repo", repo: "cdrrazan/Kamandar"}
     def parse_scope(raw, project_org: nil)
       key, _, val = raw.to_s.strip.partition(":")
       val = val.strip
@@ -472,6 +496,10 @@ module Kamandar
       board_urls(items, "Issue")
     end
 
+    # Unique content URLs of board items whose content is the given GraphQL type.
+    # @param items [Array<Hash>] raw ProjectV2Item nodes
+    # @param typename [String] "Issue" or "PullRequest"
+    # @return [Array<String>]
     def board_urls(items, typename)
       items.filter_map do |it|
         content = it["content"]
@@ -503,6 +531,10 @@ module Kamandar
       scoped("is:open is:pr review-requested:#{login}", qualifier)
     end
 
+    # Search string for your own open PRs, optionally narrowed by a scope qualifier.
+    # @param login [String] GitHub username
+    # @param qualifier [String] e.g. "org:acme" or "repo:owner/name"
+    # @return [String]
     def my_prs_query(login, qualifier: "")
       scoped("is:open is:pr author:#{login}", qualifier)
     end
@@ -513,6 +545,11 @@ module Kamandar
       scoped("is:open is:issue assignee:#{login}", qualifier)
     end
 
+    # Append the scope qualifier (if any) and always exclude archived repos,
+    # whose PRs and issues can never move again.
+    # @param base [String] search query without scope
+    # @param qualifier [String, nil]
+    # @return [String]
     def scoped(base, qualifier)
       base = "#{base} #{qualifier}".strip if qualifier && !qualifier.to_s.empty?
       "#{base} archived:false"
@@ -546,6 +583,9 @@ module Kamandar
       "query { viewer { login } }"
     end
 
+    # GraphQL document fetching both PR searches in one round-trip: PRs that
+    # request your review (`owed`) and your own open PRs (`mine`).
+    # @return [String]
     def build_pr_query
       <<~GQL
         query($owed: String!, $mine: String!) {
@@ -657,6 +697,10 @@ module Kamandar
 
     # -- normalization & classification --------------------------------------
 
+    # Flatten a raw PullRequest node into the display row every surface renders.
+    # @param pr [Hash] raw GraphQL PullRequest node
+    # @param extra [Hash] bucket-specific fields merged on top (e.g. :days)
+    # @return [Hash{Symbol=>Object}]
     def normalize_pr(pr, extra = {})
       {
         number: pr["number"],
@@ -667,6 +711,9 @@ module Kamandar
       }.merge(extra)
     end
 
+    # Flatten a Projects V2 board item into a display row, keeping its Status.
+    # @param item [Hash] raw ProjectV2Item node with `content`
+    # @return [Hash{Symbol=>Object}]
     def normalize_item(item)
       content = item["content"]
       {
@@ -678,6 +725,9 @@ module Kamandar
       }
     end
 
+    # Flatten a raw Issue node into a display row (non-project scopes).
+    # @param issue [Hash] raw GraphQL Issue node
+    # @return [Hash{Symbol=>Object}]
     def normalize_issue(issue)
       {
         number: issue["number"],
@@ -764,6 +814,9 @@ module Kamandar
       end
     end
 
+    # The active scope mode, defaulting to "global" when none is configured.
+    # @param config [Hash] resolved config from Config.from
+    # @return [String] "global", "org", "repo" or "project"
     def scope_mode(config)
       (config[:scope] && config[:scope][:mode]) || "global"
     end
@@ -871,6 +924,10 @@ module Kamandar
     # Default kept as the project set for any back-compat reference.
     BUCKETS = BUCKETS_PROJECT
 
+    # Ordered bucket metadata (key, title, description) for a scope mode.
+    # Surfaces iterate this so they never hard-code the bucket list.
+    # @param mode [String, Symbol]
+    # @return [Array<Hash>] BUCKETS_PROJECT for "project", else BUCKETS_ISSUE
     def bucket_meta(mode)
       (mode.to_s == "project") ? BUCKETS_PROJECT : BUCKETS_ISSUE
     end
@@ -916,6 +973,12 @@ module Kamandar
     # Buckets where the linked work is an issue rather than a PR (for URLs).
     ISSUE_KEYS = %i[assigned_not_started assigned_todo in_qa blocked].freeze
 
+    # One deterministic fake row. Index math (not Random) keeps screenshots
+    # stable between runs.
+    # @param key [Symbol] bucket key
+    # @param ki [Integer] bucket index
+    # @param j [Integer] row index within the bucket
+    # @return [Hash{Symbol=>Object}]
     def row(key, ki, j)
       number = (ki + 1) * 100 + j
       repo = REPOS[(ki + j) % REPOS.size]
@@ -1228,6 +1291,9 @@ module Kamandar
       assigned_no_reviewer: {icon: "\u{1F648}", color: "#9a6700"}  # 🙈
     }.freeze
 
+    # HTML-escape text for element content and attribute values.
+    # @param text [#to_s]
+    # @return [String]
     def escape(text)
       text.to_s
         .gsub("&", "&amp;")
@@ -1312,6 +1378,10 @@ module Kamandar
       end.join("\n")
     end
 
+    # HTML for one row card; stale rows also get a "N days waiting" badge.
+    # @param row [Hash] normalized row
+    # @param key [Symbol] bucket key
+    # @return [String]
     def card(row, key)
       badge =
         if key == :stale && row[:days]
@@ -1330,6 +1400,9 @@ module Kamandar
       CARD
     end
 
+    # Inline stylesheet for the static page. Inlined (no <link>) so the page
+    # works over file:// with no external assets.
+    # @return [String]
     def css
       <<~CSS
         :root{--bg:#f6f8fa;--fg:#1f2328;--muted:#656d76;--card:#fff;--border:#d0d7de;--accent:#0969da;--warn:#bc4c00;--warnbg:#fff8f0;--shadow:0 1px 2px rgba(0,0,0,.06),0 1px 6px rgba(0,0,0,.04)}
@@ -1380,6 +1453,11 @@ module Kamandar
       path
     end
 
+    # Open the rendered page in the default browser. Failure only warns: the
+    # file is already written and its path is printed.
+    # @param path [String] absolute path of the HTML file
+    # @param host_os [String] injected for tests
+    # @return [Boolean, nil] result of `system`, or nil on error
     def open_in_browser(path, host_os: RbConfig::CONFIG["host_os"])
       # Windows uses the plain path; POSIX uses a file:// URL.
       arg = /mswin|mingw|cygwin|windows/i.match?(host_os) ? path : "file://#{path}"
@@ -2004,6 +2082,10 @@ module Kamandar
       text.to_s.tr("|", "¦").gsub(/\s+/, " ").strip
     end
 
+    # Clean a title for the menu bar and cut it to `max` chars with an ellipsis.
+    # @param text [#to_s]
+    # @param max [Integer]
+    # @return [String]
     def truncate(text, max = MAX_TITLE)
       t = clean(text)
       (t.length > max) ? "#{t[0, max - 1]}…" : t
@@ -2059,6 +2141,10 @@ module Kamandar
         "Retry | refresh=true"].join("\n") + "\n"
     end
 
+    # Write the plugin document; SwiftBar reads it from stdout.
+    # @param output [String]
+    # @param io [IO]
+    # @return [void]
     def emit(output, io: $stdout)
       io.puts output
     end
@@ -2149,6 +2235,7 @@ module Kamandar
   # knows nothing about buckets. STARTTLS on by default (submission port 587).
   # ---------------------------------------------------------------------------
   module Mailer
+    # Raised for any delivery failure, already phrased for the user.
     class Error < StandardError; end
 
     # Failures we translate into a clean one-line Error instead of a stack trace.
@@ -2281,6 +2368,12 @@ module Kamandar
       end
     end
 
+    # Run a GraphQL request with retries on transient network errors.
+    # @param query [String] GraphQL document
+    # @param variables [Hash]
+    # @param token [String] GitHub PAT; only ever sent as a request header
+    # @return [Hash] the response's `data`
+    # @raise [Error] when GitHub stays unreachable after MAX_RETRIES
     def graphql(query, variables, token)
       with_retries { request_graphql(query, variables, token) }
     rescue *NETWORK_ERRORS => e
@@ -2382,6 +2475,10 @@ module Kamandar
   module Config
     module_function
 
+    # Resolve the full runtime config. Precedence: CLI flags > ENV > config file.
+    # @param env [Hash{String=>String}] usually ENV
+    # @param argv [Array<String>] usually ARGV
+    # @return [Hash{Symbol=>Object}]
     def from(env:, argv:)
       flags = parse_flags(argv)
       env = with_config_file(env) # config file is the base layer; real ENV wins over it
@@ -2516,6 +2613,9 @@ module Kamandar
       end.join("\n") + "\n"
     end
 
+    # Hand-rolled flag parser (stdlib only). Unknown arguments are ignored.
+    # @param argv [Array<String>]
+    # @return [Hash{Symbol=>Object}] only the flags that were given
     def parse_flags(argv)
       flags = {}
       i = 0
@@ -2595,6 +2695,11 @@ module Kamandar
     ASSET_DIR = File.expand_path("../assets", __dir__)
     FAVICON_PATH = File.join(ASSET_DIR, "favicon.ico")
 
+    # CLI entry point: resolve config, then dispatch to the requested mode
+    # (init wizard, server, dashboard, menu bar, email, browser or terminal).
+    # @param env [Hash{String=>String}]
+    # @param argv [Array<String>]
+    # @return [void]
     def run(env: ENV, argv: ARGV)
       config = Config.from(env: env, argv: argv)
       return run_init(config) if config[:init] # first-run setup; no token needed yet
@@ -2698,6 +2803,11 @@ module Kamandar
       exit 1
     end
 
+    # Browser --watch loop: re-fetch and rewrite the static page every
+    # `watch_seconds`, opening the tab only on the first pass. Fetch errors
+    # are reported and the loop keeps going.
+    # @param config [Hash]
+    # @return [void]
     def run_watch(config)
       first = true
       loop do
@@ -2839,6 +2949,8 @@ module Kamandar
       nil
     end
 
+    # Is `cloudflared` on PATH? Checked before --tunnel spawns it.
+    # @return [Boolean]
     def tunnel_available?
       system("command -v cloudflared > /dev/null 2>&1")
     end
@@ -3108,6 +3220,10 @@ module Kamandar
       end
     end
 
+    # Exit with a setup hint when GITHUB_TOKEN or GH_LOGIN is missing.
+    # Demo mode skips the check because it needs neither.
+    # @param config [Hash]
+    # @return [void]
     def validate!(config)
       return if config[:demo] # demo mode fabricates data; no token/login needed
 
@@ -3169,6 +3285,11 @@ module Kamandar
       out.puts "\nkamandar: setup cancelled."
     end
 
+    # Prompt for a secret without echoing it when `input` is a real TTY.
+    # @param out [IO]
+    # @param input [IO]
+    # @param label [String]
+    # @return [String] stripped input
     def prompt_secret(out, input, label)
       out.print label
       out.flush
@@ -3183,6 +3304,12 @@ module Kamandar
       value.to_s.strip
     end
 
+    # Prompt for a value, showing the current one; Enter keeps it.
+    # @param out [IO]
+    # @param input [IO]
+    # @param label [String]
+    # @param current [String, nil]
+    # @return [String]
     def prompt_line(out, input, label, current)
       suffix = (current && !current.empty?) ? " [#{current}]" : ""
       out.print "#{label}#{suffix}: "
@@ -3206,6 +3333,10 @@ module Kamandar
       out.puts "kamandar: token check failed: #{e.message} (will save anyway)."
     end
 
+    # Write the config file with owner-only (0600) permissions.
+    # @param path [String]
+    # @param contents [String] rendered KEY=VALUE lines
+    # @return [void]
     def write_config_file(path, contents)
       require "fileutils"
       FileUtils.mkdir_p(File.dirname(path))
@@ -3213,6 +3344,9 @@ module Kamandar
       File.chmod(0o600, path) # contains a token — keep it owner-only
     end
 
+    # Warn when project scope is selected but PROJECT_URL is unset.
+    # @param config [Hash]
+    # @return [void]
     def warn_no_project(config)
       return unless Engine.scope_mode(config) == "project"
       return if config[:project_url] && !config[:project_url].empty?
