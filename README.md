@@ -15,13 +15,14 @@ the opt-in `--serve`, bound to localhost.
 
 <br>
 
+[![CI](https://github.com/cdrrazan/Kamandar/actions/workflows/ci.yml/badge.svg)](https://github.com/cdrrazan/Kamandar/actions/workflows/ci.yml)
 ![Version](https://img.shields.io/badge/version-1.0.0-0969da)
 ![Ruby](https://img.shields.io/badge/Ruby-3.2%2B-CC342D?logo=ruby&logoColor=white)
 ![Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-2ea44f)
 ![Tests](https://img.shields.io/badge/tests-313%20passing-2ea44f)
 ![Serverless](https://img.shields.io/badge/serverless-no%20server%20·%20no%20DB%20·%20no%20OAuth-0969da)
-![License](https://img.shields.io/badge/license-MIT-blue)
-![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2)](https://github.com/sponsors/cdrrazan)
 ![PRs welcome](https://img.shields.io/badge/PRs-welcome-ff69b4)
 
 <br>
@@ -278,8 +279,12 @@ Kamandar/
 │   └── install-menubar.sh   / uninstall-menubar.sh
 ├── install.sh               # symlink the CLI onto your PATH (stdlib only)
 ├── Dockerfile               # container image for --serve behind a reverse proxy
+├── .github/                 # CI workflow, Dependabot, issue forms, PR template, CODEOWNERS
+├── .standard.yml            # Standard Ruby config (+ .standard_todo.yml)
 ├── README.md
+├── CHANGELOG.md             # Keep a Changelog; Unreleased section
 ├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
 ├── SECURITY.md
 ├── FUNDING.md               # how to support the project
 ├── V2.md                    # multi-provider roadmap (design only)
@@ -726,6 +731,18 @@ token-never-in-output guarantee on every web surface. It's a hand-rolled
 single-test runner; comment out cases to isolate one. Behavior changes should
 update tests in the same commit.
 
+Lint with [Standard Ruby](https://github.com/standardrb/standard) (a dev tool,
+not a project dependency):
+
+```sh
+gem install standard
+standardrb lib test        # check
+standardrb --fix lib test  # safe autocorrect
+```
+
+CI runs both the linter and the suite on Ruby 3.2, 3.3 and 3.4 for every push
+and pull request.
+
 ---
 
 ## 🗺️ Roadmap
@@ -761,7 +778,8 @@ managers (Jira, Linear) is sketched in [V2.md](V2.md).
 
 ## 🤝 Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Security policy in [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+Security policy in [SECURITY.md](SECURITY.md); changes are logged in [CHANGELOG.md](CHANGELOG.md).
 
 Two constraints are non-negotiable in a PR: **stdlib only** (no gems, no
 Gemfile, no bundler) and **the engine stays pure** (no `Time.now`, ENV, or I/O
