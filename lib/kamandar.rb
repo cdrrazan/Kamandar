@@ -207,7 +207,7 @@ module Kamandar
     #              handoff is "1 business day" the following Monday.
     def days_since(time, mode:, today:)
       from = to_date(time)
-      now  = to_date(today)
+      now = to_date(today)
       case mode.to_s
       when "calendar"
         [(now - from).to_i, 0].max
@@ -258,9 +258,9 @@ module Kamandar
     def reviewer_last_action_at(pr)
       nodes = pr.dig("latestOpinionatedReviews", "nodes") || []
       times = nodes
-              .reject { |n| n["state"].to_s.upcase == "COMMENTED" }
-              .map { |n| parse_time(n["submittedAt"]) }
-              .compact
+        .reject { |n| n["state"].to_s.upcase == "COMMENTED" }
+        .map { |n| parse_time(n["submittedAt"]) }
+        .compact
       times.max
     end
 
@@ -315,9 +315,9 @@ module Kamandar
     # (case-insensitive, trimmed). When iteration filtering is on and an
     # iteration field exists, also require the active iteration.
     def assigned_with_status(items, login:, statuses:,
-                             iteration_filter: "off",
-                             iteration_field: "Iteration",
-                             iterations: nil, today: nil)
+      iteration_filter: "off",
+      iteration_field: "Iteration",
+      iterations: nil, today: nil)
       wanted = statuses.map { |s| s.to_s.strip.downcase }
       active = nil
       filtering = iteration_filter.to_s == "current" && iterations && !iterations.empty?
@@ -378,8 +378,8 @@ module Kamandar
         assignees = (content.dig("assignees", "nodes") || []).map { |a| a["login"] }
         next unless assignees.include?(login)
 
-        { number: content["number"], title: content["title"],
-          status: single_select_fields(item)["Status"] }
+        {number: content["number"], title: content["title"],
+         status: single_select_fields(item)["Status"]}
       end
     end
 
@@ -405,7 +405,7 @@ module Kamandar
       return nil if url.nil? || url.to_s.empty?
       m = url.to_s.match(%r{/orgs/([^/]+)/projects/(\d+)})
       return nil unless m
-      { org: m[1], num: m[2].to_i }
+      {org: m[1], num: m[2].to_i}
     end
 
     # -- scope ----------------------------------------------------------------
@@ -428,16 +428,16 @@ module Kamandar
       val = val.strip
       case key.downcase
       when "", "global"
-        { mode: "global" }
+        {mode: "global"}
       when "org"
         org = val.empty? ? project_org.to_s : val
-        org.empty? ? { mode: "global" } : { mode: "org", org: org }
+        org.empty? ? {mode: "global"} : {mode: "org", org: org}
       when "repo"
-        val.empty? ? { mode: "global" } : { mode: "repo", repo: val }
+        val.empty? ? {mode: "global"} : {mode: "repo", repo: val}
       when "project"
-        { mode: "project" }
+        {mode: "project"}
       else
-        { mode: "global" }
+        {mode: "global"}
       end
     end
 
@@ -446,7 +446,7 @@ module Kamandar
     # fetched, since its repos aren't known up front).
     def search_qualifier(scope)
       case scope[:mode]
-      when "org"  then "org:#{scope[:org]}"
+      when "org" then "org:#{scope[:org]}"
       when "repo" then "repo:#{scope[:repo]}"
       else ""
       end
@@ -455,8 +455,8 @@ module Kamandar
     # Short human label for surface headers.
     def scope_label(scope)
       case scope[:mode]
-      when "org"     then "org:#{scope[:org]}"
-      when "repo"    then "repo:#{scope[:repo]}"
+      when "org" then "org:#{scope[:org]}"
+      when "repo" then "repo:#{scope[:repo]}"
       when "project" then "project"
       else "global"
       end
@@ -475,7 +475,7 @@ module Kamandar
     def board_urls(items, typename)
       items.filter_map do |it|
         content = it["content"]
-        content && content["__typename"] == typename ? content["url"] : nil
+        (content && content["__typename"] == typename) ? content["url"] : nil
       end.uniq
     end
 
@@ -722,7 +722,7 @@ module Kamandar
       return :not_started if prs.empty?
       ready = prs.reject { |pr| pr["isDraft"] }
       return :draft if ready.empty?
-      ready.any? { |pr| has_reviewer?(pr) } ? :in_review : :no_reviewer
+      (ready.any? { |pr| has_reviewer?(pr) }) ? :in_review : :no_reviewer
     end
 
     # Turn raw fetched data into the buckets hash. Pure: takes already-fetched
@@ -733,16 +733,16 @@ module Kamandar
     # config keys: :scope, :login, :not_started, :review_statuses, :qa_statuses,
     #              :blocked_statuses, :stale_days, :ignore_older_than, :day_mode,
     #              :iteration_filter, :iteration_field
-    def classify(owed_prs:, my_prs:, project_items: [], assigned_issues: [],
-                 iterations: nil, config:, today:)
+    def classify(owed_prs:, my_prs:, config:, today:, project_items: [], assigned_issues: [],
+      iterations: nil)
       buckets =
         if scope_mode(config) == "project"
           classify_project(owed_prs: owed_prs, my_prs: my_prs,
-                           project_items: project_items, iterations: iterations,
-                           config: config, today: today)
+            project_items: project_items, iterations: iterations,
+            config: config, today: today)
         else
           classify_issue(owed_prs: owed_prs, my_prs: my_prs,
-                         assigned_issues: assigned_issues, config: config, today: today)
+            assigned_issues: assigned_issues, config: config, today: today)
         end
       apply_recency_filter(buckets, config: config, today: today)
     end
@@ -774,8 +774,8 @@ module Kamandar
       # the PR closes; if a PR closes no board issue, the PR itself is shown.
       issue_index = board_issue_index(project_items)
       reviews_owed = owed_prs
-                     .map { |pr| linked_board_issue(pr, issue_index) || normalize_pr(pr) }
-                     .uniq { |row| row[:url] }
+        .map { |pr| linked_board_issue(pr, issue_index) || normalize_pr(pr) }
+        .uniq { |row| row[:url] }
 
       wip = my_prs.select { |pr| pr["isDraft"] }.map { |pr| normalize_pr(pr) }
       stale = stale_rows(my_prs, config: config, today: today)
@@ -819,10 +819,10 @@ module Kamandar
       # forgot_reviewer on my_prs). Fold those PRs into "no reviewer" too, skipping
       # any already represented by their assigned issue (dedupe on the PR url).
       linked_urls = assigned_issues.flat_map { |iss| linked_prs(iss) }
-                                   .map { |pr| pr["url"] }.compact
+        .map { |pr| pr["url"] }.compact
       extra_no_reviewer = my_prs.select { |pr| forgot_reviewer?(pr) }
-                                .reject { |pr| linked_urls.include?(pr["url"]) }
-                                .map { |pr| normalize_pr(pr) }
+        .reject { |pr| linked_urls.include?(pr["url"]) }
+        .map { |pr| normalize_pr(pr) }
 
       {
         reviews_owed: reviews_owed,
@@ -839,40 +839,40 @@ module Kamandar
       mode = config[:day_mode]
       stale_days = config[:stale_days]
       my_prs.select { |pr| stale?(pr, stale_days: stale_days, mode: mode, today: today) }
-            .map do |pr|
+        .map do |pr|
         normalize_pr(pr,
-                     days: days_since(handoff_at(pr), mode: mode, today: today),
-                     mode: mode)
+          days: days_since(handoff_at(pr), mode: mode, today: today),
+          mode: mode)
       end
     end
 
     # Ordered bucket metadata per scope mode. Surfaces iterate whichever set the
     # active scope selects (key, title, empty-message).
     BUCKETS_PROJECT = [
-      [:reviews_owed,         "Reviews you owe",            "Nothing waiting on your review. \u{1F389}"],
-      [:wip,                  "Currently building (WIP)",   "No drafts in flight."],
-      [:assigned_not_started, "Assigned, not started",      "Nothing assigned and waiting to start."],
-      [:in_review,            "Submitted for review",       "No issues waiting on review."],
-      [:in_qa,                "In QA",                      "Nothing in QA."],
-      [:blocked,              "Blocked",                    "Nothing blocked. \u{1F44D}"],
-      [:stale,                "Your PRs gone quiet",        "No PRs have gone quiet."],
-      [:forgot_reviewer,      "Ready, no reviewer requested", "Every ready PR has a reviewer."]
+      [:reviews_owed, "Reviews you owe", "Nothing waiting on your review. \u{1F389}"],
+      [:wip, "Currently building (WIP)", "No drafts in flight."],
+      [:assigned_not_started, "Assigned, not started", "Nothing assigned and waiting to start."],
+      [:in_review, "Submitted for review", "No issues waiting on review."],
+      [:in_qa, "In QA", "Nothing in QA."],
+      [:blocked, "Blocked", "Nothing blocked. \u{1F44D}"],
+      [:stale, "Your PRs gone quiet", "No PRs have gone quiet."],
+      [:forgot_reviewer, "Ready, no reviewer requested", "Every ready PR has a reviewer."]
     ].freeze
 
     BUCKETS_ISSUE = [
-      [:reviews_owed,         "Reviews you owe",                  "Nothing waiting on your review. \u{1F389}"],
-      [:assigned_todo,        "Assigned, not started",            "Nothing assigned and waiting to start."],
-      [:assigned_wip,         "Assigned, PR in draft",            "No assigned work in progress."],
-      [:assigned_review,      "Assigned, PR in review",           "No assigned PRs in review."],
+      [:reviews_owed, "Reviews you owe", "Nothing waiting on your review. \u{1F389}"],
+      [:assigned_todo, "Assigned, not started", "Nothing assigned and waiting to start."],
+      [:assigned_wip, "Assigned, PR in draft", "No assigned work in progress."],
+      [:assigned_review, "Assigned, PR in review", "No assigned PRs in review."],
       [:assigned_no_reviewer, "Assigned, PR ready (no reviewer)", "Every ready PR has a reviewer."],
-      [:stale,                "Your PRs gone quiet",              "No PRs have gone quiet."]
+      [:stale, "Your PRs gone quiet", "No PRs have gone quiet."]
     ].freeze
 
     # Default kept as the project set for any back-compat reference.
     BUCKETS = BUCKETS_PROJECT
 
     def bucket_meta(mode)
-      mode.to_s == "project" ? BUCKETS_PROJECT : BUCKETS_ISSUE
+      (mode.to_s == "project") ? BUCKETS_PROJECT : BUCKETS_ISSUE
     end
   end
 
@@ -918,12 +918,12 @@ module Kamandar
 
     def row(key, ki, j)
       number = (ki + 1) * 100 + j
-      repo   = REPOS[(ki + j) % REPOS.size]
-      title  = TITLES[(ki * 7 + j) % TITLES.size]
-      kind   = ISSUE_KEYS.include?(key) ? "issues" : "pull"
-      base   = { number: number.to_s, title: title, repo: repo,
-                 url: "https://github.com/#{repo}/#{kind}/#{number}" }
-      key == :stale ? base.merge(days: 3 + (j % 12), mode: "calendar") : base
+      repo = REPOS[(ki + j) % REPOS.size]
+      title = TITLES[(ki * 7 + j) % TITLES.size]
+      kind = ISSUE_KEYS.include?(key) ? "issues" : "pull"
+      base = {number: number.to_s, title: title, repo: repo,
+              url: "https://github.com/#{repo}/#{kind}/#{number}"}
+      (key == :stale) ? base.merge(days: 3 + (j % 12), mode: "calendar") : base
     end
   end
 
@@ -981,9 +981,9 @@ module Kamandar
     # sets weight — with 38;5;N the color stays put, so titles stay readable.
     AMBER = "38;5;172" # warm orange that survives a white background (was 33)
     COLOR = {
-      reviews_owed: "38;5;33",  wip: "38;5;99", assigned_not_started: "38;5;34",
-      in_review: "38;5;37",     in_qa: "38;5;31", blocked: "38;5;160",
-      stale: AMBER,             forgot_reviewer: AMBER,
+      reviews_owed: "38;5;33", wip: "38;5;99", assigned_not_started: "38;5;34",
+      in_review: "38;5;37", in_qa: "38;5;31", blocked: "38;5;160",
+      stale: AMBER, forgot_reviewer: AMBER,
       assigned_todo: "38;5;34", assigned_wip: "38;5;99",
       assigned_review: "38;5;37", assigned_no_reviewer: AMBER
     }.freeze
@@ -996,14 +996,14 @@ module Kamandar
       return matrix_render(buckets, config: config, generated_at: generated_at) if theme == :matrix
 
       paint = lambda do |codes, str|
-        color && codes ? "\e[#{codes}m#{str}\e[0m" : str
+        (color && codes) ? "\e[#{codes}m#{str}\e[0m" : str
       end
 
       lines = []
-      meta = "@#{config[:login]}  —  #{generated_at.strftime('%Y-%m-%d %H:%M')}  (#{config[:day_mode]} days)"
+      meta = "@#{config[:login]}  —  #{generated_at.strftime("%Y-%m-%d %H:%M")}  (#{config[:day_mode]} days)"
       meta += "  [#{Engine.scope_label(config[:scope])}]" if config[:scope]
       if color
-        lines << "#{paint.call('1', "\u{1F3F9} Kamandar")}  #{paint.call('2', meta)}"
+        lines << "#{paint.call("1", "\u{1F3F9} Kamandar")}  #{paint.call("2", meta)}"
         lines << paint.call("2", "═" * 72)
       else
         lines << "Kamandar for #{meta}"
@@ -1015,7 +1015,7 @@ module Kamandar
         lines << ""
         if color
           col = COLOR[key] || "37"
-          lines << "#{ICON[key] || '•'}  #{paint.call("1;#{col}", title)}  #{paint.call(col, "(#{rows.size})")}"
+          lines << "#{ICON[key] || "•"}  #{paint.call("1;#{col}", title)}  #{paint.call(col, "(#{rows.size})")}"
           lines << paint.call("2", "─" * (title.length + 4))
         else
           lines << "#{title} (#{rows.size})"
@@ -1023,7 +1023,7 @@ module Kamandar
         end
 
         if rows.empty?
-          lines << "  #{paint.call('2;3', empty)}"
+          lines << "  #{paint.call("2;3", empty)}"
           next
         end
 
@@ -1041,7 +1041,7 @@ module Kamandar
           repo = paint.call("2", "(#{row[:repo]})")
           suf = suffix.empty? ? "" : paint.call(AMBER, suffix)
           lines << "  #{num} #{row[:title]}  #{repo}#{suf}"
-          lines << "    #{paint.call('2;4', row[:url])}"
+          lines << "    #{paint.call("2;4", row[:url])}"
           lines << "" unless idx == rows.size - 1 # breathing room between entries
         end
       end
@@ -1061,7 +1061,7 @@ module Kamandar
     # Truncate (char-count) to width, adding an ellipsis when clipped.
     def mtrunc(str, width)
       s = str.to_s
-      s.length <= width ? s : "#{s[0, width - 1]}…"
+      (s.length <= width) ? s : "#{s[0, width - 1]}…"
     end
 
     # Truncate then right-pad with spaces to exactly `width` chars.
@@ -1073,13 +1073,13 @@ module Kamandar
     # Green-on-black boxed dashboard. All ANSI + box-drawing, no gems. Three
     # green shades: bright (borders/labels), green (content), dim (urls/empty).
     def matrix_render(buckets, config:, generated_at:)
-      w  = MATRIX_W
+      w = MATRIX_W
       br = ->(s) { "\e[1;92m#{s}\e[0m" } # bright green
       gr = ->(s) { "\e[32m#{s}\e[0m" }   # green
       dm = ->(s) { "\e[2;32m#{s}\e[0m" } # dim green
       framed = ->(body, fn) { br.call("║ ") + fn.call(mpad(body, w)) + br.call(" ║") }
 
-      meta = "@#{config[:login]}  #{generated_at.strftime('%Y-%m-%d %H:%M')}  (#{config[:day_mode]} days)"
+      meta = "@#{config[:login]}  #{generated_at.strftime("%Y-%m-%d %H:%M")}  (#{config[:day_mode]} days)"
       meta += "  [#{Engine.scope_label(config[:scope])}]" if config[:scope]
 
       lines = []
@@ -1089,9 +1089,9 @@ module Kamandar
 
       Engine.bucket_meta(Engine.scope_mode(config)).each do |key, title, empty|
         rows = buckets[key] || []
-        left  = "╔═ #{title.upcase} "
+        left = "╔═ #{title.upcase} "
         right = " #{rows.size} ═╗"
-        fill  = [(w + 4) - left.length - right.length, 0].max
+        fill = [(w + 4) - left.length - right.length, 0].max
 
         lines << ""
         lines << br.call(left + ("═" * fill) + right)
@@ -1099,7 +1099,11 @@ module Kamandar
           lines << framed.call(empty, dm)
         else
           rows.each do |row|
-            tag = (key == :stale && row[:days]) ? "  · #{row[:days]}#{row[:mode] == 'business' ? 'bd' : 'd'}" : ""
+            tag = if key == :stale && row[:days]
+              "  · #{row[:days]}#{(row[:mode] == "business") ? "bd" : "d"}"
+            else
+              ""
+            end
             lines << framed.call("##{row[:number]} #{row[:title]}  (#{row[:repo]})#{tag}", gr)
             lines << framed.call("  #{row[:url]}", dm)
           end
@@ -1135,10 +1139,10 @@ module Kamandar
           r = head - t
           next if r.negative? || r >= rows
           style = if t.zero? then "1;97"
-                  elsif t <= 1 then "1;92"
-                  elsif t <= 3 then "32"
-                  else "2;32"
-                  end
+          elsif t <= 1 then "1;92"
+          elsif t <= 3 then "32"
+          else "2;32"
+          end
           grid[r][col] = "\e[#{style}m#{GLYPHS.sample}\e[0m"
         end
       end
@@ -1147,7 +1151,7 @@ module Kamandar
 
     # Advance the rain one step; columns that fall off the bottom respawn above.
     def step_heads(heads, rows)
-      heads.map { |h| h > rows + 8 ? -rand(0..rows) : h + 1 }
+      heads.map { |h| (h > rows + 8) ? -rand(0..rows) : h + 1 }
     end
 
     # Seed one rain head per column at a random row above the top, so the
@@ -1158,7 +1162,7 @@ module Kamandar
 
     # The static dashboard frame: green panels windowed to fit, header + footer.
     def render(buckets, config:, generated_at:, rows:, cols:)
-      w  = [cols - 4, 8].max
+      w = [cols - 4, 8].max
       br = ->(s) { "\e[1;92m#{s}\e[0m" }
       gr = ->(s) { "\e[32m#{s}\e[0m" }
       dm = ->(s) { "\e[2;32m#{s}\e[0m" }
@@ -1166,10 +1170,10 @@ module Kamandar
 
       body = []
       Engine.bucket_meta(Engine.scope_mode(config)).each do |key, title, empty|
-        data  = buckets[key] || []
-        left  = "╔═ #{title.upcase} "
+        data = buckets[key] || []
+        left = "╔═ #{title.upcase} "
         right = " #{data.size} ═╗"
-        fill  = [(w + 4) - left.length - right.length, 0].max
+        fill = [(w + 4) - left.length - right.length, 0].max
         body << br.call(left + ("═" * fill) + right)
         if data.empty?
           body << fr.call(empty, dm)
@@ -1182,13 +1186,13 @@ module Kamandar
         body << br.call("╚" + ("═" * (w + 2)) + "╝")
       end
 
-      meta = "@#{config[:login]}  #{generated_at.strftime('%H:%M:%S')}  (#{config[:day_mode]})"
+      meta = "@#{config[:login]}  #{generated_at.strftime("%H:%M:%S")}  (#{config[:day_mode]})"
       meta += "  [#{Engine.scope_label(config[:scope])}]" if config[:scope]
       header = br.call("▓▒░ KAMANDAR ░▒▓  ") + gr.call(TerminalSurface.mpad(meta, [cols - 19, 0].max))
       footer = br.call(TerminalSurface.mpad(" [r] refresh    [q] quit", cols))
 
       inner = [rows - 2, 1].max
-      view  = body.first(inner)
+      view = body.first(inner)
       view += Array.new(inner - view.size, "") if view.size < inner
       CLEAR_HOME + ([header] + view + [footer]).join("\r\n")
     end
@@ -1204,33 +1208,33 @@ module Kamandar
     # via `magick assets/logo.png -fuzz 12% -transparent white -trim -resize x44`)
     # inlined as a data URI. Keeps every surface self-contained — no external
     # asset, works offline over file://, carries no secret.
-    LOGO_DATA_URI = "data:image/png;base64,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".freeze
+    LOGO_DATA_URI = "data:image/png;base64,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"
 
     # Per-bucket icon + accent color, keyed by bucket key. `var(--warn)` lets the
     # stale bucket track the warning color across light/dark themes.
     BUCKET_META = {
-      reviews_owed:         { icon: "\u{1F4E5}", color: "#0969da" }, # 📥
-      wip:                  { icon: "\u{1F528}", color: "#8250df" }, # 🔨
-      assigned_not_started: { icon: "\u{1F4CB}", color: "#1a7f37" }, # 📋
-      in_review:            { icon: "\u{1F440}", color: "#6e40c9" }, # 👀
-      in_qa:                { icon: "\u{1F9EA}", color: "#0a7ea4" }, # 🧪
-      blocked:              { icon: "\u{1F6A7}", color: "#cf222e" }, # 🚧
-      stale:                { icon: "\u{23F3}",  color: "var(--warn)" }, # ⏳
-      forgot_reviewer:      { icon: "\u{1F648}", color: "#9a6700" }, # 🙈
+      reviews_owed: {icon: "\u{1F4E5}", color: "#0969da"}, # 📥
+      wip: {icon: "\u{1F528}", color: "#8250df"}, # 🔨
+      assigned_not_started: {icon: "\u{1F4CB}", color: "#1a7f37"}, # 📋
+      in_review: {icon: "\u{1F440}", color: "#6e40c9"}, # 👀
+      in_qa: {icon: "\u{1F9EA}", color: "#0a7ea4"}, # 🧪
+      blocked: {icon: "\u{1F6A7}", color: "#cf222e"}, # 🚧
+      stale: {icon: "\u{23F3}", color: "var(--warn)"}, # ⏳
+      forgot_reviewer: {icon: "\u{1F648}", color: "#9a6700"}, # 🙈
       # issue+PR scope buckets
-      assigned_todo:        { icon: "\u{1F4CB}", color: "#1a7f37" }, # 📋
-      assigned_wip:         { icon: "\u{1F528}", color: "#8250df" }, # 🔨
-      assigned_review:      { icon: "\u{1F440}", color: "#6e40c9" }, # 👀
-      assigned_no_reviewer: { icon: "\u{1F648}", color: "#9a6700" }  # 🙈
+      assigned_todo: {icon: "\u{1F4CB}", color: "#1a7f37"}, # 📋
+      assigned_wip: {icon: "\u{1F528}", color: "#8250df"}, # 🔨
+      assigned_review: {icon: "\u{1F440}", color: "#6e40c9"}, # 👀
+      assigned_no_reviewer: {icon: "\u{1F648}", color: "#9a6700"}  # 🙈
     }.freeze
 
     def escape(text)
       text.to_s
-          .gsub("&", "&amp;")
-          .gsub("<", "&lt;")
-          .gsub(">", "&gt;")
-          .gsub('"', "&quot;")
-          .gsub("'", "&#39;")
+        .gsub("&", "&amp;")
+        .gsub("<", "&lt;")
+        .gsub(">", "&gt;")
+        .gsub('"', "&quot;")
+        .gsub("'", "&#39;")
     end
 
     # Render a single self-contained HTML document. SECURITY: receives only
@@ -1251,10 +1255,10 @@ module Kamandar
       chips = [
         %(<span class="chip total">#{total} open</span>),
         %(<span class="chip">@#{escape(config[:login])}</span>),
-        %(<span class="chip">#{escape(generated_at.strftime('%Y-%m-%d %H:%M'))}</span>),
+        %(<span class="chip">#{escape(generated_at.strftime("%Y-%m-%d %H:%M"))}</span>),
         %(<span class="chip">#{escape(config[:day_mode])} days</span>),
         (config[:scope] ? %(<span class="chip">#{escape(Engine.scope_label(config[:scope]))}</span>) : nil),
-        (watch_seconds.to_i > 0 ? %(<span class="chip live">live #{watch_seconds.to_i}s</span>) : nil)
+        ((watch_seconds.to_i > 0) ? %(<span class="chip live">live #{watch_seconds.to_i}s</span>) : nil)
       ].compact.join("\n      ")
 
       <<~HTML
@@ -1289,7 +1293,7 @@ module Kamandar
     def sections_html(buckets, meta_list)
       meta_list.map do |key, title, empty|
         rows = buckets[key] || []
-        meta = BUCKET_META[key] || { icon: "•", color: "var(--accent)" }
+        meta = BUCKET_META[key] || {icon: "•", color: "var(--accent)"}
         classes = +"bucket"
         classes << " warn" if key == :stale
         classes << " is-empty" if rows.empty?
@@ -1378,11 +1382,11 @@ module Kamandar
 
     def open_in_browser(path, host_os: RbConfig::CONFIG["host_os"])
       # Windows uses the plain path; POSIX uses a file:// URL.
-      arg = host_os =~ /mswin|mingw|cygwin|windows/i ? path : "file://#{path}"
+      arg = /mswin|mingw|cygwin|windows/i.match?(host_os) ? path : "file://#{path}"
       cmd = Surface.browser_open_command(host_os, arg)
       system(*cmd)
-    rescue StandardError => e
-      $stderr.puts "kamandar: could not open browser (#{e.message}); page at #{path}"
+    rescue => e
+      warn "kamandar: could not open browser (#{e.message}); page at #{path}"
     end
   end
 
@@ -1443,15 +1447,15 @@ module Kamandar
     # `scope`/`name`/`project_url`/`poll` reflect the current request so the
     # form re-renders with the user's selection.
     def page(buckets, config:, generated_at:, mode: "global", name: "",
-             project_url: "", poll: 0, stale: nil)
-      esc         = BrowserSurface.method(:escape)
-      meta_list   = Engine.bucket_meta(Engine.scope_mode(config))
-      total       = meta_list.sum { |key, _, _| (buckets[key] || []).size }
+      project_url: "", poll: 0, stale: nil)
+      esc = BrowserSurface.method(:escape)
+      meta_list = Engine.bucket_meta(Engine.scope_mode(config))
+      total = meta_list.sum { |key, _, _| (buckets[key] || []).size }
       scope_label = config[:scope] ? Engine.scope_label(config[:scope]) : "global"
-      login       = config[:login].to_s
-      now         = generated_at
+      login = config[:login].to_s
+      now = generated_at
 
-      refresh = poll.to_i > 0 ? %(<meta http-equiv="refresh" content="#{poll.to_i}">) : ""
+      refresh = (poll.to_i > 0) ? %(<meta http-equiv="refresh" content="#{poll.to_i}">) : ""
 
       <<~HTML
         <!DOCTYPE html>
@@ -1486,13 +1490,13 @@ module Kamandar
     # The whole thing is one GET <form class="controls"> so CSS :has() can
     # reveal only the fields a scope needs — no JavaScript.
     def header_html(config, generated_at:, mode:, name:, project_url:, poll:, total:, stale: nil)
-      esc   = BrowserSurface.method(:escape)
+      esc = BrowserSurface.method(:escape)
       login = config[:login].to_s
-      day   = config[:day_mode].to_s
+      day = config[:day_mode].to_s
       local = generated_at.getlocal # show wall-clock local time, not UTC
-      live  = poll.to_i > 0 ? "Live · every #{poll.to_i}s" : "Synced #{local.strftime('%-I:%M %p')}"
+      live = (poll.to_i > 0) ? "Live · every #{poll.to_i}s" : "Synced #{local.strftime("%-I:%M %p")}"
       segments = SCOPE_MODES.map do |m|
-        ck = m == mode ? " checked" : ""
+        ck = (m == mode) ? " checked" : ""
         %(<input class="segr" type="radio" name="mode" id="m-#{m}" value="#{m}"#{ck}>) +
           %(<label class="seglabel" for="m-#{m}">#{m.capitalize}</label>)
       end.join
@@ -1520,7 +1524,7 @@ module Kamandar
               <button class="btn-apply" type="submit">Apply</button>
               <a class="btn-refresh" href="#{esc.call(self_link(mode, name, project_url, poll, stale))}" title="Refresh now">↻ Refresh</a>
               <span class="grow"></span>
-              <span class="daymeta">#{esc.call(local.strftime('%H:%M:%S'))} · #{esc.call(day)} days</span>
+              <span class="daymeta">#{esc.call(local.strftime("%H:%M:%S"))} · #{esc.call(day)} days</span>
               <span class="totalmeta">#{total} open</span>
             </div>
           </form>
@@ -1535,25 +1539,25 @@ module Kamandar
     def left_rail(buckets, meta_list, scope_label:, repos:)
       esc = BrowserSurface.method(:escape)
       lane = lambda do |key, title|
-        n    = (buckets[key] || []).size
-        meta = BrowserSurface::BUCKET_META[key] || { color: "#8b9099" }
-        %(<a class="lane#{n.zero? ? ' empty' : ''}" href="#sec-#{key}" style="--c:#{meta[:color]}">) +
+        n = (buckets[key] || []).size
+        meta = BrowserSurface::BUCKET_META[key] || {color: "#8b9099"}
+        %(<a class="lane#{" empty" if n.zero?}" href="#sec-#{key}" style="--c:#{meta[:color]}">) +
           %(<span class="ldot"></span><span class="lname">#{esc.call(SHORT_LABELS[key] || title)}</span>) +
           %(<span class="lcount">#{n}</span></a>)
       end
       review, mine = meta_list.partition { |k, _t, _e| REVIEW_KEYS.include?(k) }
-      review_open  = review.sum { |k, _, _| (buckets[k] || []).size }
-      mine_open    = mine.sum { |k, _, _| (buckets[k] || []).size }
+      review_open = review.sum { |k, _, _| (buckets[k] || []).size }
+      mine_open = mine.sum { |k, _, _| (buckets[k] || []).size }
       <<~ASIDE
         <aside class="rail rail-left">
           <div class="card">
-            <div class="card-head"><span class="eyebrow">Others' work</span><span class="openpill#{review_open.zero? ? ' z' : ''}">#{review_open} open</span></div>
+            <div class="card-head"><span class="eyebrow">Others' work</span><span class="openpill#{" z" if review_open.zero?}">#{review_open} open</span></div>
             <div class="lane-list">#{review.map { |k, t, _| lane.call(k, t) }.join}</div>
           </div>
           <div class="card">
-            <div class="card-head"><span class="eyebrow">Your work</span><span class="openpill#{mine_open.zero? ? ' z' : ''}">#{mine_open} open</span></div>
+            <div class="card-head"><span class="eyebrow">Your work</span><span class="openpill#{" z" if mine_open.zero?}">#{mine_open} open</span></div>
             <div class="lane-list">#{mine.map { |k, t, _| lane.call(k, t) }.join}</div>
-            <div class="card-foot"><span>scope: #{esc.call(scope_label)}</span><span>#{repos} repo#{repos == 1 ? '' : 's'}</span></div>
+            <div class="card-foot"><span>scope: #{esc.call(scope_label)}</span><span>#{repos} repo#{"s" unless repos == 1}</span></div>
           </div>
         </aside>
       ASIDE
@@ -1563,26 +1567,26 @@ module Kamandar
     # Four stat cards, every number computed from the real buckets — no
     # fabricated CI/throughput/velocity metrics the engine can't produce.
     def kpi_row(buckets, meta_list, now:, scope_label:)
-      esc      = BrowserSurface.method(:escape)
-      keys     = meta_list.map(&:first)
-      total    = keys.sum { |k| (buckets[k] || []).size }
+      esc = BrowserSurface.method(:escape)
+      keys = meta_list.map(&:first)
+      total = keys.sum { |k| (buckets[k] || []).size }
       awaiting = (buckets[:reviews_owed] || []).size
-      yours    = total - awaiting
+      yours = total - awaiting
       quiet_rows = buckets[:stale] || []
-      repos    = distinct_repos(buckets)
+      repos = distinct_repos(buckets)
 
       oldest_owed = (buckets[:reviews_owed] || []).map { |r| Engine.parse_time(r[:updated_at]) }.compact.min
-      owed_sub    = oldest_owed ? "oldest updated #{rel_short(oldest_owed, now)} ago" : "all caught up"
-      max_days    = quiet_rows.map { |r| r[:days].to_i }.max
-      quiet_sub   = quiet_rows.empty? ? "nothing gone quiet" : "oldest #{max_days} #{quiet_rows.first[:mode] || 'business'} days"
+      owed_sub = oldest_owed ? "oldest updated #{rel_short(oldest_owed, now)} ago" : "all caught up"
+      max_days = quiet_rows.map { |r| r[:days].to_i }.max
+      quiet_sub = quiet_rows.empty? ? "nothing gone quiet" : "oldest #{max_days} #{quiet_rows.first[:mode] || "business"} days"
 
-      owed_color  = (BrowserSurface::BUCKET_META[:reviews_owed] || {})[:color] || "#0969da"
+      owed_color = (BrowserSurface::BUCKET_META[:reviews_owed] || {})[:color] || "#0969da"
       quiet_color = (BrowserSurface::BUCKET_META[:stale] || {})[:color] || "#bc4c00"
       cards = [
         ["Awaiting your review", awaiting, owed_sub, owed_color],
-        ["Your open work",       yours,    "across #{repos} repo#{repos == 1 ? '' : 's'}", "#8250df"],
-        ["Gone quiet",           quiet_rows.size, quiet_sub, quiet_color],
-        ["In queue",             total,    "scope: #{esc.call(scope_label)}", "#0969da"]
+        ["Your open work", yours, "across #{repos} repo#{"s" unless repos == 1}", "#8250df"],
+        ["Gone quiet", quiet_rows.size, quiet_sub, quiet_color],
+        ["In queue", total, "scope: #{esc.call(scope_label)}", "#0969da"]
       ]
       body = cards.map do |label, value, sub, color|
         %(<div class="kpi" style="--c:#{color}"><span class="kpi-l">#{esc.call(label)}</span>) +
@@ -1597,37 +1601,37 @@ module Kamandar
     # clicked section and hides the rest — same mechanism the rail links use, no
     # JavaScript. Every section stays in the DOM (and anchored) for those links.
     def sections_html(buckets, meta_list, now:)
-      esc  = BrowserSurface.method(:escape)
+      esc = BrowserSurface.method(:escape)
       # Only the targeted section shows (reviews_owed by default); the left-rail
       # lanes and right-rail glance bars switch sections via #sec-<key> :target.
       meta_list.map do |key, title, empty|
         rows = buckets[key] || []
-        meta = BrowserSurface::BUCKET_META[key] || { icon: "•", color: "#8b9099" }
+        meta = BrowserSurface::BUCKET_META[key] || {icon: "•", color: "#8b9099"}
         desc = DESCRIPTIONS[key]
         head = %(<div class="sec-head"><span class="sec-ic">#{meta[:icon]}</span>) +
-               %(<h2 class="sec-title">#{esc.call(title)}</h2>) +
-               %(<span class="sec-count#{rows.empty? ? ' z' : ''}">#{rows.size}</span>) +
-               (desc ? %(<p class="sec-desc">#{esc.call(desc)}</p>) : "") + "</div>"
+          %(<h2 class="sec-title">#{esc.call(title)}</h2>) +
+          %(<span class="sec-count#{" z" if rows.empty?}">#{rows.size}</span>) +
+          (desc ? %(<p class="sec-desc">#{esc.call(desc)}</p>) : "") + "</div>"
         body =
           if rows.empty?
             %(<div class="emptybox"><span class="emptyicon">#{meta[:icon]}</span><p class="emptymsg">#{esc.call(empty)}</p></div>)
           else
             rows.map { |r| queue_row(r, key, now) }.join
           end
-        %(<section class="sec#{key == :stale ? ' warn' : ''}" id="sec-#{key}" style="--c:#{meta[:color]}">) +
+        %(<section class="sec#{" warn" if key == :stale}" id="sec-#{key}" style="--c:#{meta[:color]}">) +
           head + %(<div class="rows">#{body}</div></section>)
       end.join("\n")
     end
 
     # A single queue row — real fields only.
     def queue_row(row, key, now)
-      esc     = BrowserSurface.method(:escape)
+      esc = BrowserSurface.method(:escape)
       updated = rel_short(row[:updated_at], now)
       sub = []
       sub << %(<span class="m-updated">updated #{esc.call(updated)} ago</span>) if updated
       if key == :stale && row[:days]
         d = row[:days].to_i
-        sub << %(<span class="waitchip">quiet #{d} #{esc.call(row[:mode].to_s)} day#{d == 1 ? '' : 's'}</span>)
+        sub << %(<span class="waitchip">quiet #{d} #{esc.call(row[:mode].to_s)} day#{"s" unless d == 1}</span>)
       end
       %(<a class="qrow" href="#{esc.call(row[:url])}" target="_blank" rel="noopener">) +
         %(<span class="q-rail"></span><span class="q-body">) +
@@ -1641,13 +1645,13 @@ module Kamandar
     # Queue-at-a-glance mini bars, an "oldest waiting" list, and a focus card —
     # all derived from the same buckets (no invented activity feed or history).
     def right_rail(buckets, meta_list, now:)
-      esc  = BrowserSurface.method(:escape)
+      esc = BrowserSurface.method(:escape)
       maxn = meta_list.map { |k, _, _| (buckets[k] || []).size }.max.to_i
       maxn = 1 if maxn.zero?
       bars = meta_list.map do |key, title, _e|
-        n     = (buckets[key] || []).size
-        meta  = BrowserSurface::BUCKET_META[key] || { color: "#8b9099" }
-        w     = (n.to_f / maxn * 100).round
+        n = (buckets[key] || []).size
+        meta = BrowserSurface::BUCKET_META[key] || {color: "#8b9099"}
+        w = (n.to_f / maxn * 100).round
         %(<a class="glance" href="#sec-#{key}" style="--c:#{meta[:color]}">) +
           %(<span class="g-name">#{esc.call(SHORT_LABELS[key] || title)}</span>) +
           %(<span class="g-track"><span class="g-fill" style="width:#{w}%"></span></span>) +
@@ -1656,10 +1660,10 @@ module Kamandar
 
       mine_keys = meta_list.map(&:first).reject { |k| REVIEW_KEYS.include?(k) }
       pool = mine_keys.flat_map { |k| buckets[k] || [] }
-                      .map { |r| [Engine.parse_time(r[:updated_at]), r] }
-                      .reject { |t, _| t.nil? }
-                      .sort_by { |t, _| t }
-                      .first(5)
+        .map { |r| [Engine.parse_time(r[:updated_at]), r] }
+        .reject { |t, _| t.nil? }
+        .sort_by { |t, _| t }
+        .first(5)
       oldest_card =
         if pool.empty?
           ""
@@ -1673,11 +1677,11 @@ module Kamandar
         end
 
       awaiting = (buckets[:reviews_owed] || []).size
-      first    = (buckets[:reviews_owed] || []).first
+      first = (buckets[:reviews_owed] || []).first
       focus =
         if awaiting.positive? && first
           %(<div class="card focus"><div class="f-title">Focus block</div>) +
-            %(<p class="f-body">You owe #{awaiting} review#{awaiting == 1 ? '' : 's'}. Clear the queue while it's fresh — start with the oldest.</p>) +
+            %(<p class="f-body">You owe #{awaiting} review#{"s" unless awaiting == 1}. Clear the queue while it's fresh — start with the oldest.</p>) +
             %(<a class="f-btn" href="#{esc.call(first[:url])}" target="_blank" rel="noopener">Start reviewing →</a></div>)
         else
           %(<div class="card focus clear"><div class="f-title">Inbox zero</div>) +
@@ -1704,7 +1708,7 @@ module Kamandar
             <span class="f-sep">·</span><span class="mono">127.0.0.1 · stdlib-only Ruby</span>
             <span class="grow"></span>
             <a class="f-gh" href="#{REPO_URL}" target="_blank" rel="noopener">GitHub</a>
-            <span class="f-sep">·</span><span class="mono">generated #{esc.call(now.getlocal.strftime('%H:%M:%S'))}</span>
+            <span class="f-sep">·</span><span class="mono">generated #{esc.call(now.getlocal.strftime("%H:%M:%S"))}</span>
           </div>
         </footer>
       FOOT
@@ -1714,7 +1718,7 @@ module Kamandar
     def monogram(login)
       s = login.to_s.gsub(/[^A-Za-z0-9]/, "")
       return "?" if s.empty?
-      (s.length >= 2 ? s[0, 2] : s[0, 1]).upcase
+      ((s.length >= 2) ? s[0, 2] : s[0, 1]).upcase
     end
 
     # Distinct repos across every row — a real "N repos in queue" figure.
@@ -1764,12 +1768,12 @@ module Kamandar
 
     # GET link back to self with the current selection preserved.
     def self_link(mode, name, project_url, poll, stale = nil)
-      m = mode.to_s == "global" ? "" : mode.to_s # global is the default; omit it
-      q = { "mode" => m, "name" => name, "project_url" => project_url,
-            "poll" => poll.to_i, "stale" => stale.to_i }
+      m = (mode.to_s == "global") ? "" : mode.to_s # global is the default; omit it
+      q = {"mode" => m, "name" => name, "project_url" => project_url,
+           "poll" => poll.to_i, "stale" => stale.to_i}
       pairs = q.reject { |_, v| v.to_s.empty? || v == 0 }
-               .map { |k, v| "#{k}=#{CGI.escape(v.to_s)}" }
-      pairs.empty? ? "/" : "/?#{pairs.join('&')}"
+        .map { |k, v| "#{k}=#{CGI.escape(v.to_s)}" }
+      pairs.empty? ? "/" : "/?#{pairs.join("&")}"
     end
 
     # The full self-contained design system for the live web app — ported from
@@ -1989,10 +1993,10 @@ module Kamandar
   module MenubarSurface
     module_function
 
-    GLYPH     = "\u{1F3F9}".freeze # 🏹 — matches the app brand
-    ATTENTION = "#db6d28".freeze   # warn orange: bar tint when something needs you
+    GLYPH = "\u{1F3F9}" # 🏹 — matches the app brand
+    ATTENTION = "#db6d28"   # warn orange: bar tint when something needs you
     MAX_TITLE = 52                 # truncate long PR/issue titles so the menu stays tidy
-    MAX_ROWS  = 12                 # cap rows per bucket; overflow links to the web app
+    MAX_ROWS = 12                 # cap rows per bucket; overflow links to the web app
 
     # SwiftBar/xbar read ` | ` as the start of params and newlines as item
     # breaks — neutralize both in any text we interpolate into a line.
@@ -2002,16 +2006,16 @@ module Kamandar
 
     def truncate(text, max = MAX_TITLE)
       t = clean(text)
-      t.length > max ? "#{t[0, max - 1]}…" : t
+      (t.length > max) ? "#{t[0, max - 1]}…" : t
     end
 
     # Build the plugin document. `generated_at` is injected (surface stays pure,
     # no Time.now here); `port` deep-links the dropdown to the live web app.
     def render(buckets, config:, generated_at:, port: Server::DEFAULT_PORT)
-      mode  = (config[:scope] && config[:scope][:mode]) || :global
+      mode = (config[:scope] && config[:scope][:mode]) || :global
       metas = Engine.bucket_meta(mode)
       total = buckets.values.sum { |rows| rows.size }
-      attn  = (buckets.fetch(:reviews_owed, []).size +
+      attn = (buckets.fetch(:reviews_owed, []).size +
                buckets.fetch(:stale, []).size).positive?
 
       lines = []
@@ -2020,14 +2024,14 @@ module Kamandar
       lines << "---"
 
       login = config[:login].to_s
-      head  = login.empty? ? "Kamandar" : "Kamandar — @#{clean(login)}"
-      prof  = login.empty? ? "https://github.com" : "https://github.com/#{clean(login)}"
+      head = login.empty? ? "Kamandar" : "Kamandar — @#{clean(login)}"
+      prof = login.empty? ? "https://github.com" : "https://github.com/#{clean(login)}"
       lines << "#{head} | href=#{prof}"
-      lines << "Updated #{generated_at.strftime('%-I:%M %p')} | color=gray size=12"
+      lines << "Updated #{generated_at.strftime("%-I:%M %p")} | color=gray size=12"
 
       metas.each do |key, title_text, _empty|
-        rows  = buckets.fetch(key, [])
-        meta  = BrowserSurface::BUCKET_META[key] || { icon: "•", color: "#8b949e" }
+        rows = buckets.fetch(key, [])
+        meta = BrowserSurface::BUCKET_META[key] || {icon: "•", color: "#8b949e"}
         color = meta[:color].start_with?("#") ? meta[:color] : ATTENTION
         header = "#{meta[:icon]} #{clean(title_text)} (#{rows.size})"
         lines << "---"
@@ -2051,8 +2055,8 @@ module Kamandar
     # (red glyph) instead of silently keeping a stale count.
     def error(message)
       ["#{GLYPH} ⚠\u{FE0F} | color=#cf222e", "---",
-       "Couldn't load your queue", "--#{clean(message)}", "---",
-       "Retry | refresh=true"].join("\n") + "\n"
+        "Couldn't load your queue", "--#{clean(message)}", "---",
+        "Retry | refresh=true"].join("\n") + "\n"
     end
 
     def emit(output, io: $stdout)
@@ -2075,32 +2079,32 @@ module Kamandar
     # the two counts that actually demand action — reviews owed and stale PRs.
     def subject(buckets, config)
       total = buckets.values.sum { |rows| rows.size }
-      owed  = buckets.fetch(:reviews_owed, []).size
+      owed = buckets.fetch(:reviews_owed, []).size
       stale = buckets.fetch(:stale, []).size
-      bits  = ["#{total} open"]
+      bits = ["#{total} open"]
       bits << "#{owed} to review" if owed.positive?
-      bits << "#{stale} stale"    if stale.positive?
-      "Kamandar daily: #{bits.join(', ')}"
+      bits << "#{stale} stale" if stale.positive?
+      "Kamandar daily: #{bits.join(", ")}"
     end
 
     # Plain-text digest. `generated_at` is injected (surface stays pure). Sections
     # follow bucket_meta order; empty buckets collapse into one trailing line.
     def text_body(buckets, config, generated_at:)
-      mode  = (config[:scope] && config[:scope][:mode]) || :global
+      mode = (config[:scope] && config[:scope][:mode]) || :global
       metas = Engine.bucket_meta(mode)
       login = config[:login].to_s
       total = metas.sum { |key, _t, _e| buckets.fetch(key, []).size }
       local = generated_at.getlocal # local wall-clock, not UTC (matches the web UI)
 
       out = []
-      out << "Kamandar — daily summary#{login.empty? ? '' : " for @#{login}"}"
-      out << "#{local.strftime('%a %b %-d, %Y · %-I:%M %p')} · " \
+      out << "Kamandar — daily summary#{" for @#{login}" unless login.empty?}"
+      out << "#{local.strftime("%a %b %-d, %Y · %-I:%M %p")} · " \
              "#{Engine.scope_label(config[:scope])} · #{total} open"
       out << ""
 
       empty = []
       metas.each do |key, title, _e|
-        rows  = buckets.fetch(key, [])
+        rows = buckets.fetch(key, [])
         label = ServerSurface::SHORT_LABELS[key] || title
         if rows.empty?
           empty << label
@@ -2117,7 +2121,7 @@ module Kamandar
         out << ""
       end
 
-      out << "All clear: #{empty.join(', ')}" unless empty.empty?
+      out << "All clear: #{empty.join(", ")}" unless empty.empty?
       out << ""
       out << "— Kamandar v#{VERSION}"
       out.join("\n") + "\n"
@@ -2196,7 +2200,7 @@ module Kamandar
 
       path, qs = target.split("?", 2)
       query = qs ? CGI.parse(qs).transform_values(&:first) : {}
-      { method: method, path: path, query: query }
+      {method: method, path: path, query: query}
     end
 
     # Frame a full HTTP/1.1 response. Connection: close keeps the loop simple.
@@ -2222,20 +2226,20 @@ module Kamandar
       name = query["name"].to_s.strip
       raw =
         case mode
-        when "org"  then name.empty? ? "org" : "org:#{name}"
+        when "org" then name.empty? ? "org" : "org:#{name}"
         when "repo" then "repo:#{name}"
         when "project" then "project"
         else "global"
         end
       scope = Engine.parse_scope(raw, project_org: project_org)
-      st    = query["stale"].to_s.strip
-      sv    = st.to_i
+      st = query["stale"].to_s.strip
+      sv = st.to_i
       # nil = fall back to configured STALE_DAYS. Negatives are never allowed;
       # only a threshold >= 1 overrides (0 = the show-all default, see serve_queue).
-      { scope: scope, mode: mode, name: name,
-        project_url: query["project_url"].to_s.strip,
-        poll: query["poll"].to_i,
-        stale: (st.empty? || sv.negative?) ? nil : sv }
+      {scope: scope, mode: mode, name: name,
+       project_url: query["project_url"].to_s.strip,
+       poll: query["poll"].to_i,
+       stale: (st.empty? || sv.negative?) ? nil : sv}
     end
   end
 
@@ -2249,7 +2253,7 @@ module Kamandar
 
     OPEN_TIMEOUT = 8  # seconds to establish the TCP/TLS connection
     READ_TIMEOUT = 20 # seconds to wait for the response
-    MAX_RETRIES  = 2  # extra attempts after the first, on transient blips
+    MAX_RETRIES = 2  # extra attempts after the first, on transient blips
     RETRY_BACKOFF = 1.0 # base seconds; waits backoff*1, backoff*2, ...
 
     # Connection-level failures we want to surface as a friendly Error rather
@@ -2300,7 +2304,7 @@ module Kamandar
       res = http.request(req)
       body = JSON.parse(res.body)
       if body["errors"] && !body["errors"].empty?
-        raise Error, "GraphQL error: #{body['errors'].map { |e| e['message'] }.join('; ')}"
+        raise Error, "GraphQL error: #{body["errors"].map { |e| e["message"] }.join("; ")}"
       end
       unless res.is_a?(Net::HTTPSuccess)
         raise Error, "HTTP #{res.code}: #{res.body}"
@@ -2319,8 +2323,8 @@ module Kamandar
     def fetch_prs(login, token, qualifier: "")
       data = graphql(
         Engine.build_pr_query,
-        { "owed" => Engine.reviews_owed_query(login, qualifier: qualifier),
-          "mine" => Engine.my_prs_query(login, qualifier: qualifier) },
+        {"owed" => Engine.reviews_owed_query(login, qualifier: qualifier),
+         "mine" => Engine.my_prs_query(login, qualifier: qualifier)},
         token
       )
       owed = (data.dig("owed", "nodes") || []).reject(&:empty?)
@@ -2332,7 +2336,7 @@ module Kamandar
     def fetch_assigned_issues(login, token, qualifier: "")
       data = graphql(
         Engine.build_assigned_issues_query,
-        { "q" => Engine.assigned_issues_query(login, qualifier: qualifier) },
+        {"q" => Engine.assigned_issues_query(login, qualifier: qualifier)},
         token
       )
       (data.dig("assigned", "nodes") || []).reject(&:empty?)
@@ -2346,7 +2350,7 @@ module Kamandar
       loop do
         data = graphql(
           Engine.build_board_query,
-          { "org" => org, "num" => num, "cursor" => cursor },
+          {"org" => org, "num" => num, "cursor" => cursor},
           token
         )
         project = data.dig("organization", "projectV2")
@@ -2383,16 +2387,16 @@ module Kamandar
       env = with_config_file(env) # config file is the base layer; real ENV wins over it
 
       not_started = (env["NOT_STARTED_STATUSES"] || "Todo,Backlog,No Status,Ready")
-                    .split(",").map(&:strip).reject(&:empty?)
+        .split(",").map(&:strip).reject(&:empty?)
 
       review_statuses = (env["REVIEW_STATUSES"] || "In Review,Review,Needs Review")
-                        .split(",").map(&:strip).reject(&:empty?)
+        .split(",").map(&:strip).reject(&:empty?)
 
       qa_statuses = (env["QA_STATUSES"] || "Ready for QA,QA,In QA")
-                    .split(",").map(&:strip).reject(&:empty?)
+        .split(",").map(&:strip).reject(&:empty?)
 
       blocked_statuses = (env["BLOCKED_STATUSES"] || "Blocked,On Hold,Waiting")
-                         .split(",").map(&:strip).reject(&:empty?)
+        .split(",").map(&:strip).reject(&:empty?)
 
       project_url = env["PROJECT_URL"]
       project_org = (Engine.parse_project_url(project_url) || {})[:org]
@@ -2409,14 +2413,14 @@ module Kamandar
         review_statuses: review_statuses,
         qa_statuses: qa_statuses,
         blocked_statuses: blocked_statuses,
-        iteration_filter: (env["ITERATION_FILTER"] || "off"),
-        iteration_field: (env["ITERATION_FIELD"] || "Iteration"),
+        iteration_filter: env["ITERATION_FILTER"] || "off",
+        iteration_field: env["ITERATION_FIELD"] || "Iteration",
         # 0 (default) = show every gone-quiet PR, no age gate; N>=1 = only PRs
         # quiet for >= N days. Negatives are clamped to 0 (never allowed).
         stale_days: [(env["STALE_DAYS"] || "0").to_i, 0].max,
         ignore_older_than: (flags[:ignore_older_than] || env["IGNORE_OLDER_THAN"] || "0").to_i,
-        day_mode: (env["DAY_MODE"] || "business"),
-        output_env: (env["OUTPUT"] || "terminal"),
+        day_mode: env["DAY_MODE"] || "business",
+        output_env: env["OUTPUT"] || "terminal",
         browser_flag: flags[:browser],
         theme: (flags[:theme] || env["THEME"] || "").to_s.strip.downcase,
         dashboard: flags[:dashboard] || false,
@@ -2432,8 +2436,8 @@ module Kamandar
           pass: env["SMTP_PASS"],
           # STARTTLS on unless explicitly disabled (common falsey spellings).
           tls: !%w[0 false no off].include?((env["SMTP_TLS"] || "true").strip.downcase),
-          from: (env["MAIL_FROM"] || env["SMTP_USER"]),
-          to: (env["MAIL_TO"] || env["SMTP_USER"])
+          from: env["MAIL_FROM"] || env["SMTP_USER"],
+          to: env["MAIL_TO"] || env["SMTP_USER"]
         },
         tunnel: flags[:tunnel] || false,
         tunnel_name: flags[:tunnel_name] || env["KAMANDAR_TUNNEL"] || "kamandar",
@@ -2491,8 +2495,8 @@ module Kamandar
 
         val = val.strip
         if val.length >= 2 &&
-           ((val.start_with?('"') && val.end_with?('"')) ||
-            (val.start_with?("'") && val.end_with?("'")))
+            ((val.start_with?('"') && val.end_with?('"')) ||
+             (val.start_with?("'") && val.end_with?("'")))
           val = val[1..-2]
         end
         out[key] = val
@@ -2507,7 +2511,7 @@ module Kamandar
     def render_file(values)
       values.reject { |_k, v| v.nil? || v.to_s.empty? }.map do |k, v|
         v = v.to_s
-        v = %("#{v}") if v =~ /[\s#"']/
+        v = %("#{v}") if /[\s#"']/.match?(v)
         "#{k}=#{v}"
       end.join("\n") + "\n"
     end
@@ -2622,8 +2626,8 @@ module Kamandar
       if surface == :menubar
         begin
           buckets = fetch_and_classify(config)
-          output  = MenubarSurface.render(buckets, config: config,
-                                                   generated_at: Time.now, port: config[:port])
+          output = MenubarSurface.render(buckets, config: config,
+            generated_at: Time.now, port: config[:port])
         rescue GitHub::Error => e
           output = MenubarSurface.error(e.message)
         end
@@ -2638,7 +2642,7 @@ module Kamandar
       if config[:dashboard] && $stdout.tty? && $stdin.tty?
         return run_dashboard(config)
       elsif config[:dashboard]
-        $stderr.puts "kamandar: --dashboard needs an interactive terminal; showing plain output."
+        warn "kamandar: --dashboard needs an interactive terminal; showing plain output."
       end
 
       if surface == :browser && config[:watch_seconds].to_i > 0
@@ -2646,23 +2650,23 @@ module Kamandar
       elsif surface == :browser
         buckets = with_spinner("Fetching your GitHub queue…") { fetch_and_classify(config) }
         html = BrowserSurface.render(buckets, config: config,
-                                              generated_at: Time.now,
-                                              watch_seconds: 0)
+          generated_at: Time.now,
+          watch_seconds: 0)
         path = BrowserSurface.emit(html)
-        $stderr.puts "kamandar: wrote #{path}"
+        warn "kamandar: wrote #{path}"
         warn_no_project(config)
         warn_if_empty(config, buckets)
       else
         buckets = with_spinner("Fetching your GitHub queue…") { fetch_and_classify(config) }
         theme = (config[:theme] == "matrix" && $stdout.tty?) ? :matrix : :default
         output = TerminalSurface.render(buckets, config: config, generated_at: Time.now,
-                                                 color: $stdout.tty?, theme: theme)
+          color: $stdout.tty?, theme: theme)
         TerminalSurface.emit(output)
         warn_no_project(config)
         warn_if_empty(config, buckets)
       end
     rescue GitHub::Error => e
-      $stderr.puts "kamandar: #{e.message}"
+      warn "kamandar: #{e.message}"
       exit 1
     end
 
@@ -2671,10 +2675,10 @@ module Kamandar
     # sending. A GitHub::Error bubbles to run's rescue; SMTP errors are handled
     # here. Exits non-zero on misconfiguration so cron/launchd surfaces it.
     def run_email(config)
-      mail    = config[:mail]
+      mail = config[:mail]
       buckets = with_spinner("Building your daily summary…") { fetch_and_classify(config) }
-      msg     = MailSurface.message(buckets, config, generated_at: Time.now,
-                                                     from: mail[:from], to: mail[:to])
+      msg = MailSurface.message(buckets, config, generated_at: Time.now,
+        from: mail[:from], to: mail[:to])
 
       if config[:demo]
         puts msg # preview: no SMTP round-trip, no creds required
@@ -2682,15 +2686,15 @@ module Kamandar
       end
 
       if mail[:host].to_s.empty? || mail[:to].to_s.empty?
-        $stderr.puts "kamandar: --email needs SMTP_HOST and a recipient " \
+        warn "kamandar: --email needs SMTP_HOST and a recipient " \
                      "(MAIL_TO, or SMTP_USER as the default). See the README."
         exit 1
       end
 
       Mailer.deliver(msg, mail)
-      $stderr.puts "kamandar: daily summary sent to #{mail[:to]}."
+      warn "kamandar: daily summary sent to #{mail[:to]}."
     rescue Mailer::Error => e
-      $stderr.puts "kamandar: #{e.message}"
+      warn "kamandar: #{e.message}"
       exit 1
     end
 
@@ -2700,19 +2704,19 @@ module Kamandar
         begin
           buckets = fetch_and_classify(config)
           html = BrowserSurface.render(buckets, config: config,
-                                                generated_at: Time.now,
-                                                watch_seconds: config[:watch_seconds])
+            generated_at: Time.now,
+            watch_seconds: config[:watch_seconds])
           path = BrowserSurface.emit(html, open: first)
-          $stderr.puts "kamandar: refreshed #{path} (#{Time.now.strftime('%H:%M:%S')})"
+          warn "kamandar: refreshed #{path} (#{Time.now.strftime("%H:%M:%S")})"
           first = false
         rescue GitHub::Error => e
           # A transient blip shouldn't kill a long-running watch; retry next tick.
-          $stderr.puts "kamandar: #{e.message} — retrying in #{config[:watch_seconds]}s"
+          warn "kamandar: #{e.message} — retrying in #{config[:watch_seconds]}s"
         end
         sleep config[:watch_seconds]
       end
     rescue Interrupt
-      $stderr.puts "\nkamandar: watch stopped."
+      warn "\nkamandar: watch stopped."
     end
 
     # Full-screen Matrix TUI: a digital-rain splash, then the dashboard with a
@@ -2727,8 +2731,8 @@ module Kamandar
       loop do
         rows, cols = terminal_size(out)
         out.print DashboardSurface.render(buckets, config: config,
-                                                   generated_at: Time.now,
-                                                   rows: rows, cols: cols)
+          generated_at: Time.now,
+          rows: rows, cols: cols)
         out.flush
         key = read_key(input)
         break if key.nil? || %w[q Q].include?(key) || key == "" # q / Ctrl-C
@@ -2736,7 +2740,7 @@ module Kamandar
       end
     rescue GitHub::Error => e
       out.print DashboardSurface::LEAVE_ALT
-      $stderr.puts "kamandar: #{e.message}"
+      warn "kamandar: #{e.message}"
       exit 1
     ensure
       out.print DashboardSurface::LEAVE_ALT
@@ -2747,7 +2751,7 @@ module Kamandar
     def terminal_size(out)
       r, c = out.winsize
       [[r, 6].max, [c, 24].max]
-    rescue StandardError
+    rescue
       [24, 80]
     end
 
@@ -2755,7 +2759,7 @@ module Kamandar
     # which the dashboard loop treats as "quit".
     def read_key(input)
       input.getch
-    rescue StandardError
+    rescue
       nil
     end
 
@@ -2778,35 +2782,35 @@ module Kamandar
     # response. KAMANDAR_HOST=0.0.0.0 opts into binding all interfaces — only
     # for running behind a trusted reverse proxy (e.g. in a container); never
     # expose the queue directly on an untrusted network.
-    def run_server(config, host: (ENV["KAMANDAR_HOST"] || Server::HOST), open: true)
+    def run_server(config, host: ENV["KAMANDAR_HOST"] || Server::HOST, open: true)
       tunnel_pid = nil
       # launchd stops the service with SIGTERM; Ruby's default TERM exits without
       # running `ensure`, which would orphan the cloudflared child. Route TERM
       # through the same Interrupt path as Ctrl-C so stop_tunnel always reaps it.
       trap("TERM") { raise Interrupt }
-      port   = config[:port].to_i
-      port   = Server::DEFAULT_PORT if port <= 0
+      port = config[:port].to_i
+      port = Server::DEFAULT_PORT if port <= 0
       server = TCPServer.new(host, port) # binds 127.0.0.1 — raises EADDRINUSE before any tunnel starts
-      url    = "http://#{host}:#{port}"
+      url = "http://#{host}:#{port}"
       tunnel_pid = start_tunnel(config, port: port)
-      $stderr.puts "kamandar: serving your queue at #{url}  (Ctrl-C to stop)"
+      warn "kamandar: serving your queue at #{url}  (Ctrl-C to stop)"
       open_url(url) if open
 
       loop do
         client = server.accept
         begin
           handle_request(client, config)
-        rescue StandardError => e
-          $stderr.puts "kamandar: request error (#{e.class}: #{e.message})"
+        rescue => e
+          warn "kamandar: request error (#{e.class}: #{e.message})"
         ensure
           client.close
         end
       end
     rescue Errno::EADDRINUSE
-      $stderr.puts "kamandar: port #{config[:port]} is already in use — try --port N."
+      warn "kamandar: port #{config[:port]} is already in use — try --port N."
       exit 1
     rescue Interrupt
-      $stderr.puts "\nkamandar: server stopped."
+      warn "\nkamandar: server stopped."
     ensure
       stop_tunnel(tunnel_pid)
       server&.close
@@ -2830,7 +2834,7 @@ module Kamandar
       pid = Process.spawn("cloudflared", "tunnel", "run", name)
       out.puts "kamandar: tunnel '#{name}' up (pid #{pid}); public hostname is the one in your cloudflared config."
       pid
-    rescue StandardError => e
+    rescue => e
       out.puts "kamandar: couldn't start tunnel (#{e.message}) — serving locally only."
       nil
     end
@@ -2854,8 +2858,8 @@ module Kamandar
     # opener, which assumes a local file path.
     def open_url(url, host_os: RbConfig::CONFIG["host_os"])
       system(*Surface.browser_open_command(host_os, url))
-    rescue StandardError => e
-      $stderr.puts "kamandar: open #{url} manually (#{e.message})"
+    rescue => e
+      warn "kamandar: open #{url} manually (#{e.message})"
     end
 
     # Read one request off the socket, route it, and write the response.
@@ -2884,13 +2888,13 @@ module Kamandar
     def serve_queue(query, config)
       sel = Server.resolve_scope(query, project_org: config[:project_org])
       live = config.merge(scope: sel[:scope],
-                          project_url: sel[:project_url].empty? ? config[:project_url] : sel[:project_url])
+        project_url: sel[:project_url].empty? ? config[:project_url] : sel[:project_url])
       live[:stale_days] = sel[:stale] if sel[:stale] && sel[:stale] > 0 # per-request override
       buckets = fetch_and_classify(live)
       html = ServerSurface.page(buckets, config: live, generated_at: Time.now,
-                                         mode: sel[:mode], name: sel[:name],
-                                         project_url: sel[:project_url], poll: sel[:poll],
-                                         stale: sel[:stale])
+        mode: sel[:mode], name: sel[:name],
+        project_url: sel[:project_url], poll: sel[:poll],
+        stale: sel[:stale])
       Server.http_response(200, html)
     rescue GitHub::Error => e
       Server.http_response(200, ServerSurface.error_page(e.message, config: config))
@@ -2934,7 +2938,7 @@ module Kamandar
 
       items, = with_spinner("Reading the board…") do
         GitHub.fetch_board(parsed[:org], parsed[:num], config[:token],
-                           iteration_field: config[:iteration_field])
+          iteration_field: config[:iteration_field])
       end
       rows = Engine.assigned_status_breakdown(items, login: config[:login])
 
@@ -2945,14 +2949,14 @@ module Kamandar
 
       $stdout.puts "Board issues assigned to @#{config[:login]} (status in brackets):"
       rows.sort_by { |r| r[:status].to_s }.each do |r|
-        $stdout.puts "  [#{r[:status] || 'no status'}] ##{r[:number]} #{r[:title]}"
+        $stdout.puts "  [#{r[:status] || "no status"}] ##{r[:number]} #{r[:title]}"
       end
       distinct = rows.map { |r| r[:status] }.compact.uniq.sort
       $stdout.puts ""
-      $stdout.puts "Distinct statuses: #{distinct.join(', ')}"
+      $stdout.puts "Distinct statuses: #{distinct.join(", ")}"
       $stdout.puts "Set NOT_STARTED_STATUSES / REVIEW_STATUSES to the labels you want."
     rescue GitHub::Error => e
-      $stderr.puts "kamandar: #{e.message}"
+      warn "kamandar: #{e.message}"
       exit 1
     end
 
@@ -2963,27 +2967,27 @@ module Kamandar
     # { scope:, project_url: } — project_url may be the value the user just
     # entered (for project scope) or the one already in config.
     def prompt_scope(config, input: $stdin, out: $stderr)
-      tty   = out.respond_to?(:tty?) && out.tty?
+      tty = out.respond_to?(:tty?) && out.tty?
       paint = ->(c, s) { tty ? "\e[#{c}m#{s}\e[0m" : s }
       title = ->(s) { paint.call("1", s) }            # bold
-      key   = ->(s) { paint.call("1;38;5;33", s) }    # bold blue digit
-      dim   = ->(s) { paint.call("2", s) }            # hints / examples
+      key = ->(s) { paint.call("1;38;5;33", s) }    # bold blue digit
+      dim = ->(s) { paint.call("2", s) }            # hints / examples
 
       out.puts
       out.puts "#{title.call("\u{1F3F9} Kamandar")} — which GitHub work should I show?"
       out.puts dim.call("Pick how wide to look. Press Enter to keep the default.")
       out.puts
       # Each row: digit · mode (padded) · what it covers · example/hint.
-      out.puts "  #{key.call('1')}  #{'global'.ljust(9)}Every repo your account touches      #{dim.call('· default')}"
-      out.puts "  #{key.call('2')}  #{'org'.ljust(9)}A single organization                #{dim.call('· e.g. Recognize')}"
-      out.puts "  #{key.call('3')}  #{'repo'.ljust(9)}A single repository                  #{dim.call('· e.g. acme/api')}"
-      out.puts "  #{key.call('4')}  #{'project'.ljust(9)}A GitHub project board               #{dim.call('· paste its URL')}"
+      out.puts "  #{key.call("1")}  #{"global".ljust(9)}Every repo your account touches      #{dim.call("· default")}"
+      out.puts "  #{key.call("2")}  #{"org".ljust(9)}A single organization                #{dim.call("· e.g. Recognize")}"
+      out.puts "  #{key.call("3")}  #{"repo".ljust(9)}A single repository                  #{dim.call("· e.g. acme/api")}"
+      out.puts "  #{key.call("4")}  #{"project".ljust(9)}A GitHub project board               #{dim.call("· paste its URL")}"
       out.puts
 
       # Re-prompt until a valid choice; blank/Enter (or EOF) means global.
       choice = nil
       loop do
-        out.print "#{title.call('Choose 1–4')} #{dim.call('(Enter = global)')}: "
+        out.print "#{title.call("Choose 1–4")} #{dim.call("(Enter = global)")}: "
         line = input.gets
         choice = line.nil? ? "" : line.strip
         break if choice.empty? || %w[1 2 3 4].include?(choice)
@@ -2994,18 +2998,18 @@ module Kamandar
       scope =
         case choice
         when "2"
-          out.print "#{title.call('Organization')} #{dim.call('(e.g. Recognize)')}: "
+          out.print "#{title.call("Organization")} #{dim.call("(e.g. Recognize)")}: "
           name = (input.gets || "").strip
-          name.empty? ? { mode: "global" } : { mode: "org", org: name }
+          name.empty? ? {mode: "global"} : {mode: "org", org: name}
         when "3"
           # Re-prompt until "owner/name"; blank/Enter (or EOF) cancels to global.
           loop do
-            out.print "#{title.call('Repository')} #{dim.call('(owner/name, e.g. acme/api)')}: "
+            out.print "#{title.call("Repository")} #{dim.call("(owner/name, e.g. acme/api)")}: "
             line = input.gets
-            break({ mode: "global" }) if line.nil? # EOF
+            break({mode: "global"}) if line.nil? # EOF
             name = line.strip
-            break({ mode: "global" }) if name.empty? # cancel
-            break({ mode: "repo", repo: name }) if Engine.valid_repo?(name)
+            break({mode: "global"}) if name.empty? # cancel
+            break({mode: "repo", repo: name}) if Engine.valid_repo?(name)
             out.puts dim.call("That isn't owner/name (e.g. acme/api). Try again, or press Enter for global.")
           end
         when "4"
@@ -3013,24 +3017,24 @@ module Kamandar
           entered = config[:project_url].to_s.strip
           loop do
             if entered.empty?
-              out.print "#{title.call('Project board URL')} #{dim.call('(github.com/orgs/ORG/projects/N)')}: "
+              out.print "#{title.call("Project board URL")} #{dim.call("(github.com/orgs/ORG/projects/N)")}: "
               line = input.gets
-              break({ mode: "global" }) if line.nil? # EOF
+              break({mode: "global"}) if line.nil? # EOF
               entered = line.strip
-              break({ mode: "global" }) if entered.empty? # cancel
+              break({mode: "global"}) if entered.empty? # cancel
             end
             if Engine.parse_project_url(entered)
               project_url = entered
-              break({ mode: "project" })
+              break({mode: "project"})
             end
             out.puts dim.call("That isn't a project board URL (expected …/orgs/ORG/projects/N). Try again, or press Enter for global.")
             entered = "" # force a re-prompt
           end
         else
-          { mode: "global" }
+          {mode: "global"}
         end
 
-      { scope: scope, project_url: project_url }
+      {scope: scope, project_url: project_url}
     end
 
     # Run `block` while animating a spinner on stderr. Only animates on an
@@ -3070,7 +3074,7 @@ module Kamandar
       # --demo skips the network entirely and serves fabricated buckets.
       return Demo.buckets(Engine.scope_mode(config)) if config[:demo]
 
-      scope = config[:scope] || { mode: "global" }
+      scope = config[:scope] || {mode: "global"}
       qualifier = Engine.search_qualifier(scope)
 
       # owed (reviews you owe) and mine (gone quiet) are needed in both modes.
@@ -3092,15 +3096,15 @@ module Kamandar
           owed = Engine.filter_prs_on_project(owed, pr_urls: pr_urls, issue_urls: issue_urls)
           mine = Engine.filter_prs_on_project(mine, pr_urls: pr_urls, issue_urls: issue_urls)
         else
-          $stderr.puts "kamandar: SCOPE=project needs PROJECT_URL — board buckets will be empty."
+          warn "kamandar: SCOPE=project needs PROJECT_URL — board buckets will be empty."
         end
 
         Engine.classify(owed_prs: owed, my_prs: mine, project_items: project_items,
-                        iterations: iterations, config: config, today: Time.now)
+          iterations: iterations, config: config, today: Time.now)
       else
         assigned = GitHub.fetch_assigned_issues(config[:login], config[:token], qualifier: qualifier)
         Engine.classify(owed_prs: owed, my_prs: mine, assigned_issues: assigned,
-                        config: config, today: Time.now)
+          config: config, today: Time.now)
       end
     end
 
@@ -3111,8 +3115,8 @@ module Kamandar
       missing << "GITHUB_TOKEN" unless config[:token] && !config[:token].empty?
       missing << "GH_LOGIN" unless config[:login] && !config[:login].empty?
       return if missing.empty?
-      $stderr.puts "kamandar: missing required configuration: #{missing.join(', ')}"
-      $stderr.puts "Run `kamandar --init` to set them up once, or export them in your shell."
+      warn "kamandar: missing required configuration: #{missing.join(", ")}"
+      warn "Run `kamandar --init` to set them up once, or export them in your shell."
       exit 1
     end
 
@@ -3141,7 +3145,7 @@ module Kamandar
         smtp_user = prompt_line(out, input, "  SMTP username", m[:user])
         smtp_pass = prompt_secret(out, input, "  SMTP password (blank keeps current): ")
         smtp_pass = m[:pass].to_s if smtp_pass.empty?
-        mail_to   = prompt_line(out, input, "  Send the summary to", m[:to] || smtp_user)
+        mail_to = prompt_line(out, input, "  Send the summary to", m[:to] || smtp_user)
       end
 
       if token.nil? || token.empty? || login.nil? || login.empty?
@@ -3151,12 +3155,12 @@ module Kamandar
 
       verify_token(token, login, out)
 
-      values = { "GITHUB_TOKEN" => token, "GH_LOGIN" => login, "PROJECT_URL" => project,
-                 "STALE_DAYS" => stale }
+      values = {"GITHUB_TOKEN" => token, "GH_LOGIN" => login, "PROJECT_URL" => project,
+                "STALE_DAYS" => stale}
       unless smtp_host.to_s.empty?
         values.merge!("SMTP_HOST" => smtp_host, "SMTP_PORT" => smtp_port,
-                      "SMTP_USER" => smtp_user, "SMTP_PASS" => smtp_pass,
-                      "MAIL_TO" => (mail_to.to_s.empty? ? smtp_user : mail_to))
+          "SMTP_USER" => smtp_user, "SMTP_PASS" => smtp_pass,
+          "MAIL_TO" => (mail_to.to_s.empty? ? smtp_user : mail_to))
       end
       write_config_file(path, Config.render_file(values))
       out.puts "\nSaved. Run `kamandar` from anywhere now."
@@ -3171,16 +3175,16 @@ module Kamandar
       # No-echo only makes sense on a real terminal; on a pipe `noecho` raises
       # ENOTTY, so fall back to a plain read there (tests, scripted setup).
       value = if input.respond_to?(:noecho) && input.respond_to?(:tty?) && input.tty?
-                input.noecho(&:gets)
-              else
-                input.gets
-              end
+        input.noecho(&:gets)
+      else
+        input.gets
+      end
       out.puts # newline the suppressed Enter swallowed
       value.to_s.strip
     end
 
     def prompt_line(out, input, label, current)
-      suffix = current && !current.empty? ? " [#{current}]" : ""
+      suffix = (current && !current.empty?) ? " [#{current}]" : ""
       out.print "#{label}#{suffix}: "
       out.flush
       value = input.gets.to_s.strip
@@ -3212,7 +3216,7 @@ module Kamandar
     def warn_no_project(config)
       return unless Engine.scope_mode(config) == "project"
       return if config[:project_url] && !config[:project_url].empty?
-      $stderr.puts "kamandar: PROJECT_URL unset — board buckets will be empty."
+      warn "kamandar: PROJECT_URL unset — board buckets will be empty."
     end
 
     # When a name-based scope (org/repo) returns nothing at all, the name is the
